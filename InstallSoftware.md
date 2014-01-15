@@ -1,3 +1,11 @@
+# Installation of CMSSW and single-top package
+
+Normally, in a process of installation of CMSSW a release area is created and certain subpackages are checked out explicitly to update them to recommended versions. However, it is no longer possible to check out subpackages with the old `addpkg` command because CERN has switched off CVS service completely. Despite the fact that an effort was made to read any CSV tag with the help of `git-cms-cvs-history import`, not all of relevant tags have been imported into the Git repository.
+
+I (Andrey) see no other feasible way to reproduce the CMSSW setup except for copying the source code from my working area. The code has been cleaned up and packed into an archive. It is expected to be equivalent to the result of execution of the [tags.sh](https://github.com/andrey-popov/single-top/blob/master/tags.sh) script if it were able to run.
+
+In order to install the software, simply execute shell commands from the recipe below.
+
 ```bash
 # Create release area
 scramv1 project CMSSW CMSSW_5_3_11
