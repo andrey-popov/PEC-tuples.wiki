@@ -27,7 +27,7 @@ mv RecoLuminosity/RecoLuminosity-LumiDB-* RecoLuminosity/LumiDB
 
 # Download and unpack single-top package to create PEC files
 mkdir -p UserCode
-curl https://codeload.github.com/andrey-popov/single-top/tar.gz/53X.02.02 | tar -xz -C UserCode
+curl https://codeload.github.com/andrey-popov/single-top/tar.gz/53X.02.03 | tar -xz -C UserCode
 mv UserCode/single-top-* UserCode/SingleTop
 
 # Compile everything
