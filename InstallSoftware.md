@@ -7,6 +7,9 @@ I (Andrey) see no other feasible way to reproduce the CMSSW setup except for cop
 In order to install the software, simply execute shell commands from the recipe below.
 
 ```bash
+# Setup environment for access to CVS
+export CVSROOT=:ext:`whoami`@lxplus.cern.ch:/afs/cern.ch/user/c/cvscmssw/public/CMSSW
+
 # Create release area
 scramv1 project CMSSW CMSSW_5_3_11
 cd CMSSW_5_3_11/src
@@ -20,6 +23,14 @@ cd EgammaAnalysis/ElectronTools/data/
 cat download.url | xargs wget 
 cd -
 
+# Check out jet pile-up ID package
+cvs co -r V00-03-04 UserCode/CMG/CMGTools/External
+mv UserCode/CMG/CMGTools .
+
+# Hack the jet pile-up ID package a bit
+sed -i 's/reader_ = new TMVA::Reader("!Color:!Silent");/reader_ = new TMVA::Reader("!Color:Silent");/1' \
+CMGTools/External/src/PileupJetIdAlgo.cc
+
 # Download and unpack a package to communicate with luminosity database
 mkdir -p RecoLuminosity
 curl https://codeload.github.com/cms-sw/RecoLuminosity-LumiDB/tar.gz/V04-02-10  | tar -xz -C RecoLuminosity
@@ -27,7 +38,7 @@ mv RecoLuminosity/RecoLuminosity-LumiDB-* RecoLuminosity/LumiDB
 
 # Download and unpack single-top package to create PEC files
 mkdir -p UserCode
-curl https://codeload.github.com/andrey-popov/single-top/tar.gz/53X.02.03 | tar -xz -C UserCode
+curl https://codeload.github.com/andrey-popov/single-top/tar.gz/53X.02.05 | tar -xz -C UserCode
 mv UserCode/single-top-* UserCode/SingleTop
 
 # Compile everything
