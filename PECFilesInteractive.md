@@ -6,7 +6,7 @@ In order to read PEC files, setup the CMSSW environment and open a ROOT session.
 ```C++
 gSystem->Load("libFWCoreFWLite.so");
 AutoLibraryLoader::enable();
-gSystem->Load("libUserCodeSingleTop.so")
+gSystem->Load("libUserCodeSingleTop.so");
 ```
 Now you can open a PEC file in a `TBrowser`. Note that not only can you read data members (which is possible even in plain ROOT, without the dictionaries loaded) but also execute methods of PEC objects.
 
