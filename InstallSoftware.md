@@ -15,7 +15,7 @@ Download additional data files, which are not stored under the version control s
 
 ```bash
 # (From $CMSSW_BASE/src)
-cd Analysis/PECTuples/data
+cd Analysis/PECTuples/data/
 ./download.sh
 cd -
 ```
