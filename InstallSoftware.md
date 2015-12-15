@@ -10,3 +10,12 @@ git clone git@github.com:andrey-popov/PEC-tuples.git PECTuples
 cd ..
 scram b -j 10
 ```
+
+Download additional data files, which are not stored under the version control system:
+
+```bash
+# (From $CMSSW_BASE/src)
+cd Analysis/PECTuples/data
+./download.sh
+cd -
+```
