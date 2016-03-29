@@ -6,7 +6,8 @@ First create a work area in a recent CMSSW release and check out additional subp
 # (From $CMSSW_BASE/src)
 mkdir Analysis
 cd Analysis/
-git clone git@github.com:andrey-popov/PEC-tuples.git PECTuples
+git clone https://github.com/andrey-popov/PEC-tuples.git PECTuples  # For users
+# git clone git@github.com:andrey-popov/PEC-tuples.git PECTuples    # For developers
 cd PECTuples/
 git checkout 3.0.0
 cd ../..
