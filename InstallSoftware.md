@@ -1,6 +1,6 @@
 # Installation
 
-First create a work area in a recent CMSSW release and check out additional subpackages if needed. Do this by executing script [cmssw.sh](https://github.com/andrey-popov/PEC-tuples/blob/master/cmssw.sh). Then clone the subpackage `PEC-tuples`, checkout the recommended release (the latest production release is available via [this link](https://github.com/andrey-popov/PEC-tuples/releases/latest)), and compile everything:
+First create a work area in a recent CMSSW release and check out additional subpackages if needed. Do this by executing script [cmssw.sh](https://github.com/andrey-popov/PEC-tuples/blob/master/cmssw.sh) from the recommended release (the latest production release is available via [this link](https://github.com/andrey-popov/PEC-tuples/releases/latest)). Then clone the subpackage `PEC-tuples`, checkout tag corresponding to the release, and compile everything:
 
 ```bash
 # (From $CMSSW_BASE/src)
