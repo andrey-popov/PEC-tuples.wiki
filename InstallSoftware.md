@@ -9,7 +9,7 @@ cd Analysis/
 git clone https://github.com/andrey-popov/PEC-tuples.git PECTuples  # For users
 # git clone git@github.com:andrey-popov/PEC-tuples.git PECTuples    # For developers
 cd PECTuples/
-git checkout 3.2.0
+git checkout 3.2.2  # Use the recommended release instead
 cd ../..
 scram b -j 10
 ```
