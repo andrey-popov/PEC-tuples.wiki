@@ -1,111 +1,117 @@
-# Instructions on production of PEC files
+# Production of PEC files in Grid
 
-This page explains how to run the single-top package over Grid and perform necessary post-processing of produced results. Instructions are adapted for _2012Bravo_ campaign.
+This page provides instructions on how to produce PEC files from multiple datasets in Grid.
 
 
 ## Prerequisites
 
 1. Obtain and install a Grid certificate as explained [here](https://twiki.cern.ch/twiki/bin/view/CMSPublic/WorkBookStartingGrid).
-1. Study [CRAB tutorial](https://twiki.cern.ch/twiki/bin/view/CMSPublic/WorkBookCRABTutorial).
+1. Learn how to use [CRAB 3](https://twiki.cern.ch/twiki/bin/view/CMSPublic/SWGuideCrab). In particular, have a look at the [tutorial](https://twiki.cern.ch/twiki/bin/view/CMSPublic/WorkBookCRAB3Tutorial).
 1. Make sure you are satisfied with the way your life goes.
 
 
 ## Software setup
 
-1. Install CMSSW and single-top package as explained in [this page](InstallSoftware).
-1. Make sure to set up the CMSSW environment with commands `cmsenv` or ``eval `scramv1 runtime -sh` `` from within `$CMSSW_BASE/src/`.
-1. Setup the LCG and CRAB environment, unless already done:
+1. Create a CMSSW developer area and install package PEC-tuples and other required packages as explained in [this page](InstallSoftware).
+1. Set up the CMSSW environment executing `cmsenv` from within `$CMSSW_BASE/src/`.
+1. Set up the CRAB environment with
 ```bash
-source /afs/cern.ch/cms/LCG/LCG-2/UI/cms_ui_env.(c)sh
-source /afs/cern.ch/cms/ccs/wm/scripts/Crab/crab.(c)sh
+source /cvmfs/cms.cern.ch/crab3/crab.sh
 ```
 
 
-## Creating and submitting jobs
+## Job submission
 
-1. Make sure a significant amount of storage (O(15) GiB or more) is available to you.
-1. Create CRAB configurations, unless already done. Number of events or luminosity blocks per one job should be chosen such that the job runs for about two hours. In the current configuration it corresponds to about 10k events or about 10 luminosity blocks per job.
-1. Usually a task is configured for `multicrab`. Jobs within such task can be created with a command
+Analysis jobs need to use [`MiniAOD_cfg.py`](https://github.com/andrey-popov/PEC-tuples/blob/master/python/MiniAOD_cfg.py) as the `cmsRun` configuration. It can be adjusted using a number of “pycfg” parameters, which are described in the source code. The target runtime for a single job should be about 8h, and `crab submit --dryrun` can helpful to find the optimal number of units (files, luminosity blocks, or events) per job, although its recommendations should not be trusted blindly.
+
+In simple cases CRAB tasks can be submitted for each dataset individually. However, this requires creation of an independent CRAB configuration file (`crabConfig.py` or like) for each dataset, which is annoying when their number is large. As an alternative, script [`crabSubmit.py`](https://github.com/andrey-popov/PEC-tuples/blob/master/scripts/crabSubmit.py) can be used to submit multiple tasks at once. It uses a single CRAB configuration file, which is customized for each task as prescribed by a separate JSON file. The script is executed as
 ```bash
-multicrab -create
+crabSubmit.py samples.json
 ```
-Note that the scheduler cannot handle more than 5k jobs in one task, and CRAB will refuse to create that many jobs.
-1. The above command will create a dedicated subdirectory for each task described in the configuration file. Submit jobs in each task:
-```bash
-crab -c $TaskName -submit
+It looks for file `crabConfig.py` in the current directory and uses it as a template for all tasks. The JSON file must provide a list of entries, one per task, which overwrite fields of the template configuration. At the very minimum it should specify request names and input datasets, but any other field can also be overwritten. Check documentation for the script (in its source code or by executing `crabSubmit.py -h`) for details. An example JSON file might look like this:
+```JSON
+[
+  {
+    "name": "SingleMuon-Run2016B_320",
+    "dataset": "/SingleMuon/Run2016B-PromptReco-v2/MINIAOD",
+    "Data.unitsPerJob": 500,
+    "params": ["channels=m"]
+  },
+  {
+    "name": "SingleElectron-Run2016D_320",
+    "dataset": "/SingleElectron/Run2016D-PromptReco-v2/MINIAOD",
+    "params": ["channels=e"]
+  }
+]
 ```
-However, CRAB will not submit more than 500 jobs in one time. Therefore, you might need to execute the command below several times.
+Always check the output of the script carefully to make sure that no error occurred during submission.
+
+
+## Babysitting
+
+With CRAB 3, tasks need much less babysitting. Status of an individual task can be checked with
 ```bash
-crab -c $TaskName -submit 500
+crab status -d $TaskDirectory
 ```
-It might be worth submitting in a loop:
+One might often want to check status of all tasks in a directory with a command like
 ```bash
-for i in {1..$NumBlocks}
+for d in `find ./ -maxdepth 1 -name "crab_*"; do crab status -d; done`
+```
+
+If some jobs in a task failed due to problems in the computing infrastructure, they can be resubmitted with
+```bash
+crab resubmit -d $TaskDirectory
+```
+(this will only affect failed jobs).
+
+It's worth keeping in mind that checking the status of a task frequently does not make it complete any faster.
+
+
+## Finalizing a task
+
+When a task if completed, produced PEC files and logs (if available) can be retrieved using
+```bash
+crab out -d $TaskDirectory
+crab get -d $TaskDirectory
+```
+Make sure that you have enough storage space before running this command. Number of processed events and luminosity masks can be obtained with a command like
+```bash
+crab report -d $TaskDirectory | tee $TaskDirectory/report.txt
+```
+All these commands can be executed for all tasks in the current directory with
+```bash
+for d in `find ./ -maxdepth 1 -name "crab_*"`; do crab out -d $d; crab log -d $d; crab report -d $d | tee $d/report.txt; done
+```
+Check the output very carefully to make sure output of none job is missing.
+
+Afterwards outputs of individual jobs in the same task should be merged into one or more ROOT files. This should be done by executing script [`mergeCrabRes.py`](https://github.com/andrey-popov/PEC-tuples/blob/master/scripts/mergeCrabRes.py) within `$TaskDirectory/results/`. Using the `hadd` utility from ROOT for this purpose is strongly discouraged because it does not deal well with large numbers of input files, and data can be lost without any warning message.
+
+Make sure that `mergeCrabRes.py` did not report any errors and move merged PEC files, together with the luminosity masks (`$TaskDirectory/results/*.json`, mostly needed for collision data) and report files, to the final storage location. It might also be useful to save CRAB and `cmsRun` logs in case a problem is discovered in future.
+
+One can merge output ROOT files and repack logs for all tasks in the current directory by running the following script:
+```bash
+#!/bin/bash
+set -e
+
+for taskName in `find ./ -maxdepth 1 -name "crab_*"`
 do
-  crab -c $TaskName -submit 500
+    cd ${taskName}/results/
+    mergeCrabRes.py -o merged/
+    mv -i merged/*.root ../
+    for logFile in `find ./ -maxdepth 1 -name "*.log.tar.gz"`
+    do
+        tar -xzf $logFile
+    done
+    tar -czf ../logs.tar.gz *.log *.xml
+    mv -i *.json ../
+    cd ../..
 done
 ```
+If it finishes without errors, all needed files from `$TaskDirectory/results/` have been processed and moved to `$TaskDirectory/`. Then it is safe to remove `$TaskDirectory/inputs/` and `$TaskDirectory/results/` for all tasks.
 
-
-## Babysitting jobs
-
-1. From time to time check the status of a task with a command
-```bash
-crab -c $TaskName -status
-```
-1. Results of terminated (completed) jobs can be retrieved with
-```bash
-crab -c $TaskName -get
-```
-1. If some jobs were aborted or failed, but the reported error code suggests a problem at server side, they should be resubmitted:
-```bash
-crab -c $TaskName -resubmit $ListOfJobs
-```
-1. Keep in mind that checking status of a task frequently does not make it complete faster.
-
-
-## Finalising a task
-
-1. When a task is completed, make sure it really is. All jobs must have an exit code 0 and must have been retrieved (running `crab -get` just in case is not a bad idea).
-1. Prepare a report on the task:
-```bash
-crab -c $TaskName -report > $TaskName/report.txt
-```
-1. Navigate into `$TaskName/res/` directory and run `checkCrabRes.py` script in there (the script is a part of the single-top package and can be found in the [`scripts/`](https://github.com/andrey-popov/single-top/blob/master/scripts/) directory).
-```bash
-cd $TaskName/res
-checkCrabRes.py
-```
-Note that the script requires `python 2.7`, and you might need to set an appropriate environment in a dedicated copy of terminal (CMSSW uses an older python, and you do not want to alter its environment):
-```bash
-export PATH=/afs/cern.ch/sw/lcg/external/Python/2.7.3/x86_64-slc5-gcc47-opt/bin/:$PATH
-```
-Inspect the output of the script and make sure that:
-    1. All jobs are reported as `Ok`.
-    1. The total number of jobs matches their actual number (can be found in `../report.txt`, for example).
-    1. The number of processed events equals the number of events in file `../report.txt`.
-
-   If a problem is spotted at this step, affected jobs should be resubmitted and the report file should be removed.
-1. If everything is fine, merge the ROOT files produced by all jobs. In order to do it, run script `mergeCrabRes.py` (located in the same directory `scripts/`). It will write names of produced merged files and the total number of events they contain. Make sure that this number equals the number of passed events reported by `checkCrabRes.py`.
-1. Move merged files into directory `$TaskName/`, i.e. one level up from your current location.
-1. Pack log files into archives:
-```bash
-tar -czf CMSSW.tar.gz CMSSW_*; tar -czf crab_fjr.tar.gz crab_fjr_*
-```
-The current directory contains several JSON files. Move them as well as the archives into directory `$TaskName/`.
-1. Navigate up to directory `$TaskName/` and verify that it contains the following files:
-    1. `report.txt`,
-    1. `CMSSW.tar.gz` and `crab_fjr.tar.gz`,
-    1. `lumiSummary.json` and possibly other JSON files,
-    1. one or more merged ROOT files.
-
-    If it is the case, remove directories within `$TaskName/` as they are no longer needed:
-```bash
-rm -r job log res share
-```
-1. You will be hosting the merged ROOT files permanently, unless you were told the opposite. Move these files to an appropriate public location on AFS. Notify me (Andrey) that the task is completed and send me paths to the ROOT files and the `$TaskName/` directory. I will copy the report file, the archives, and the JSON files from there and will let you know that the directory can be deleted completely. I will not copy the ROOT files but create a soft link to them only.
+After everything is done, don't forget to free your CRAB stageout area with `gfal-rm`.
 
 
 ***
 
-**May the computing gods be with you!**
+May the computing gods be with you!
