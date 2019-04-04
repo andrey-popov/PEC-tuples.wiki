@@ -1,7 +1,5 @@
-# Branches and release series
+# Branches
 
-Different versions of the `PEC-tuples` package are provided for different `CMSSW` releases.
-They are maintained in the following branches:
- * `master`: Current developments for `CMSSW_8_0_X`. Package is released in series `3.2.X`.
- * `76X`: Backports and bugfixes for `CMSSW_7_6_X`.
-Only rare updates are expected. Releases go into the `3.1.X` series.
+Current development is done in branch `master`. Additional branches:
+
+ * `76X`: Backports and bugfixes for `CMSSW_7_6_X`. Tied with release series `3.1.X`. No updates to this branch are expected.
