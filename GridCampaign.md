@@ -135,3 +135,39 @@ do
 If it finishes without errors, all needed files from `$task_directory/results/` have been processed and moved to `$task_directory/`. Move them to the permanent storage.
 
 After everything is done, don't forget to free your CRAB stageout area with `gfal-rm`.
+
+
+## Luminosity and pileup profiles
+
+Integrated luminosity is computed using the [BRIL work suite](https://cms-service-lumi.web.cern.ch/cms-service-lumi/brilwsdoc.html). Installation instructions are provided in the linked page; the software can only be used from `lxplus.cern.ch`. The integrated luminosity corresponding to mask `lumi.json` (as created by `crab report`) can be found with a command like
+
+```sh
+brilcalc lumi \
+    --normtag /cvmfs/cms-bril.cern.ch/cms-lumi-pog/Normtags/normtag_PHYSICS.json \
+    -i lumi.json -u /pb
+```
+
+To get the luminosity collected with a specific trigger, add the dedicated option, e.g. `--hltpath HLT_IsoMu24_v*`. In CMSSW several scripts to manipulate with luminosity masks are provided (`mergeJSON.py`, `filterJSON.py`, and others).
+
+The pileup profile for luminosity mask `lumi.json` and (potentially prescaled) trigger `$trigger` is constructed as follows:
+
+```sh
+brilcalc lumi --byls -i lumi.json \
+    --normtag /cvmfs/cms-bril.cern.ch/cms-lumi-pog/Normtags/normtag_PHYSICS.json \
+    --hltpath $trigger -o lumi.csv
+pileupReCalc_HLTpaths.py -i lumi.csv \
+    --inputLumiJSON /afs/cern.ch/cms/CAF/CMSCOMM/COMM_DQM/certification/Collisions16/13TeV/PileUp/pileup_latest.txt \
+    --runperiod Run2 -o pileup.json
+pileupCalc.py -i lumi.json --inputLumiJSON pileup.json \
+    --calcMode true --minBiasXsec 69200 --maxPileupBin 100 --numPileupBins 1000 \
+    pileup_${trigger}.root
+```
+
+Produced file `pileup_${trigger}.root` will contain a single ROOT histogram with the pileup profile corresponding to the effective cross section of 69200 &mu;b. If the trigger was unprescaled, the first two commands can be omitted:
+
+```sh
+pileupCalc.py -i lumi.json \
+    --inputLumiJSON /afs/cern.ch/cms/CAF/CMSCOMM/COMM_DQM/certification/Collisions16/13TeV/PileUp/pileup_latest.txt \
+    --calcMode true --minBiasXsec 69200 --maxPileupBin 100 --numPileupBins 100 \
+    pileup.root
+```
